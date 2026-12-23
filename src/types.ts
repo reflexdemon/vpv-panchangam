@@ -19,6 +19,21 @@ export type Planet =
 export type AyanamsaId =
   "lahiri" | "kp_new" | "kp_old" | "raman" | "kp_khullar" | "sayan" | "manoj";
 
+// ─── Panchang computation options ────────────────────────────────────────────
+
+export interface PanchangOptions {
+  /**
+   * Ayanamsa for sidereal calculations.
+   * Default: "lahiri" (matches harikesanallur.com convention for Chennai).
+   */
+  ayanamsa?: AyanamsaId;
+  /**
+   * Natal moon rasi index (1-12) for Chandrabalam computation.
+   * When omitted, `chandrabalam` in the response is null.
+   */
+  natalMoonRasiIndex?: number;
+}
+
 export type VargaNumber =
   1 | 2 | 3 | 4 | 7 | 9 | 10 | 11 | 12 | 16 | 20 | 24 | 27 | 30 | 40 | 45 | 60;
 
@@ -125,6 +140,28 @@ export interface NakshatraPada {
 
 export interface Chandrabalam {
   good_rashis: Array<{ rashi: string; index: number }>;
+}
+
+// ─── Chandrashtamam (transit) ─────────────────────────────────────────────────
+
+/**
+ * One entry in the Chandrashtamam sequence for a calendar day.
+ * Chandrashtamam = 8th rasi from current Moon rasi (transit concept).
+ * Distinct from natal Chandrabalam.
+ */
+export interface ChandrashtamamItem {
+  /** Rasi index 1-12 (Mesha=1). */
+  index: number;
+  /** English/Sanskrit name. */
+  name_en: string;
+  /** Harikesanallur Romanised Tamil name. */
+  name_harikesanallur: string;
+  /** Tamil script name. */
+  name_ta: string;
+  /** ISO-8601 end of this entry. */
+  ends_at: string;
+  /** ISO-8601 start (set for all but the first entry). */
+  starts_at?: string;
 }
 
 export interface Tarabalam {
@@ -453,7 +490,23 @@ export interface PanchangResponse {
     start: string;
     end: string;
   }>;
-  chandrabalam: Chandrabalam;
+  /**
+   * Chandrashtamam (transit) — 8th rasi from the current Moon rasi.
+   * Present whenever a moon-sign sequence is available.
+   */
+  chandrashtamam: ChandrashtamamItem | null;
+  /** Full sequence for the day (may contain 1-2 entries). */
+  chandrashtamam_sequence: ChandrashtamamItem[];
+  /**
+   * Harikesanallur-style IST display text, e.g. "Mesham upto 02.34PM then Rishabham".
+   * Formatted for Chennai/IST convention; null when sequence is empty.
+   */
+  chandrashtamam_text_ist: string | null;
+  /**
+   * Natal Chandrabalam — only present when natalMoonRasiIndex option is supplied.
+   * @deprecated as a default panchang field; pass natalMoonRasiIndex to compute.
+   */
+  chandrabalam: Chandrabalam | null;
   tarabalam: Tarabalam;
   shool_vasa: {
     disha_shool: string;
