@@ -26,6 +26,7 @@ export type {
   MoonSign,
   NakshatraPada,
   Chandrabalam,
+  ChandrashtamamItem,
   Tarabalam,
   VargaChart,
   Mahadasha,
@@ -46,6 +47,7 @@ export type {
   PanchangResponse,
   ChartResponse,
   LocaleTable,
+  PanchangOptions,
 } from "./types";
 
 // Locale tables and resolver
@@ -61,3 +63,6 @@ export {
 
 // EphemerisService (for advanced usage / testing)
 export { EphemerisService } from "./ephemeris";
+
+// Reference location constants
+export { CHENNAI_LOCATION } from "./constants/harikesanallur";
