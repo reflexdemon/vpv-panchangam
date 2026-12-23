@@ -2,7 +2,7 @@
  * computeDetailedPanchang() — public API entry point.
  */
 
-import type { Locale, PanchangResponse } from "../types";
+import type { Locale, PanchangOptions, PanchangResponse } from "../types";
 import { PanchangError } from "../types";
 import { EphemerisService, SE } from "../ephemeris";
 import { getLocaleTable } from "../locales";
@@ -63,6 +63,9 @@ import {
 import { computeTarabalam } from "../calculations/tarabalam";
 import { computeChandrabalam } from "../calculations/chandrabalam";
 import {
+  chandrashtamamSequenceFromMoonSigns,
+} from "../calculations/chandrashtamam";
+import {
   detectGandaMula,
   detectRaviYoga,
 } from "../calculations/ganda-mula-ravi-yoga";
@@ -73,6 +76,11 @@ import {
   TAMIL_MONTHS_BY_SIGN,
 } from "../constants/calendars";
 import { NAK_SPAN } from "../constants/panchang";
+import {
+  HARIKESANALLUR_RASI_NAMES,
+  HARIKESANALLUR_NATCHATRAM_NAMES,
+  formatSequenceText,
+} from "../constants/harikesanallur";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -113,6 +121,13 @@ function jdToTzIso(jd: number, tz: string, ephe: EphemerisService): string {
 
 /**
  * Compute the full Drik Panchang for a date, location, and locale.
+ *
+ * @param date       YYYY-MM-DD (defaults to today)
+ * @param latitude   Decimal degrees (defaults to 0)
+ * @param longitude  Decimal degrees (defaults to 0)
+ * @param timezone   IANA timezone (defaults to "UTC")
+ * @param locale     Output locale (defaults to "en")
+ * @param options    Optional computation options (ayanamsa, natalMoonRasiIndex)
  */
 export async function computeDetailedPanchang(
   date?: string,
@@ -120,17 +135,21 @@ export async function computeDetailedPanchang(
   longitude?: number,
   timezone = "UTC",
   locale: Locale = "en",
+  options: PanchangOptions = {},
 ): Promise<PanchangResponse> {
   const ephe = EphemerisService.getInstance();
   if (!ephe.initialized) {
     try {
-      await ephe.init();
+      await ephe.init({ ayanamsa: options.ayanamsa });
     } catch (err) {
       throw new PanchangError(
         "EPHEMERIS_ERROR",
         `Ephemeris initialization failed: ${String(err)}`,
       );
     }
+  } else if (options.ayanamsa) {
+    // Apply ayanamsa override even when already initialized
+    ephe.setAyanamsa(options.ayanamsa);
   }
 
   // Validate inputs
@@ -150,7 +169,12 @@ export async function computeDetailedPanchang(
   try {
     const table = getLocaleTable(locale);
     const jdNoon = dateToJdNoon(dateStr, ephe);
-    const flags = SE.FLG_SWIEPH | SE.FLG_SPEED | SE.FLG_SIDEREAL;
+    // Sidereal flags: for sayan (tropical) ayanamsa, skip FLG_SIDEREAL so the
+    // engine returns tropical longitudes. For all other ayanamsas, use sidereal.
+    const isTropical = options.ayanamsa === "sayan";
+    const flags = isTropical
+      ? SE.FLG_SWIEPH | SE.FLG_SPEED
+      : SE.FLG_SWIEPH | SE.FLG_SPEED | SE.FLG_SIDEREAL;
 
     // ── Sun & Moon positions at noon ──────────────────────────────────────────
     const sunPos = ephe.calcUt(jdNoon, SE.SUN, flags);
@@ -444,9 +468,9 @@ export async function computeDetailedPanchang(
     const sunSignStartJd = findLastSankranti(jdNoon, sunSignId, ephe);
 
     // ── Tamil Calendar ────────────────────────────────────────────────────────
+    const taTable = locale === "ta" ? table : getLocaleTable("ta");
     let tamilCal: import("../types").TamilCalendar | null = null;
     try {
-      const taTable = locale === "ta" ? table : getLocaleTable("ta");
       tamilCal = computeTamilCalendar(
         jdNoon,
         sunSignId,
@@ -462,9 +486,32 @@ export async function computeDetailedPanchang(
     }
 
     // ── Tarabalam + Chandrabalam ───────────────────────────────────────────────
-    // No birth data for panchang — default to Rohini (3) and Taurus (2)
+    // Tarabalam defaults to Rohini (3) when no birth data is provided.
+    // Chandrabalam is computed only when a natal moon rasi index is supplied;
+    // otherwise null (transit Chandrashtamam is the day-facing output instead).
     const tarabalam = computeTarabalam(3, (i) => table.nakshatras[i] ?? "");
-    const chandrabalam = computeChandrabalam(2, (i) => table.rashis[i] ?? "");
+    const chandrabalam =
+      options.natalMoonRasiIndex != null
+        ? computeChandrabalam(options.natalMoonRasiIndex, (i) => table.rashis[i] ?? "")
+        : null;
+
+    // ── Chandrashtamam (transit — 8th rasi from Moon) ─────────────────────────
+    const chandrashtamamResult = chandrashtamamSequenceFromMoonSigns(
+      moonSignSeq,
+      (idx) => table.rashis[idx - 1] ?? "",
+      (idx) => HARIKESANALLUR_RASI_NAMES[idx] ?? "",
+      (idx) => taTable.rashis[idx - 1] ?? "",
+    );
+    const chandrashtamamTextIst =
+      chandrashtamamResult.sequence.length > 0
+        ? formatSequenceText(
+            chandrashtamamResult.sequence.map((e) => ({
+              name: e.name_harikesanallur,
+              ends_at: e.ends_at,
+            })),
+            jdToIso(nextSunriseJd, ephe),
+          )
+        : null;
 
     // ── Tyajyam ───────────────────────────────────────────────────────────────
     const jupiterPos = ephe.calcUt(jdNoon, SE.JUPITER, flags);
@@ -576,6 +623,9 @@ export async function computeDetailedPanchang(
         varjyam: varjyamWins,
       },
       udaya_lagna: udayaLagna,
+      chandrashtamam: chandrashtamamResult.current ?? null,
+      chandrashtamam_sequence: chandrashtamamResult.sequence,
+      chandrashtamam_text_ist: chandrashtamamTextIst,
       chandrabalam,
       tarabalam,
       shool_vasa: shoolVasa,
