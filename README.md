@@ -117,6 +117,66 @@ console.log(panchang.auspicious_timings.abhijit);
 // { start: "2026-07-04T17:23:00.000Z", end: "2026-07-04T18:11:00.000Z" }
 ```
 
+### Chennai / IST — harikesanallur.com convention
+
+```typescript
+import { computeDetailedPanchang, CHENNAI_LOCATION } from 'vpv-panchangam';
+
+// CHENNAI_LOCATION = { latitude: 13.0827, longitude: 80.2707, timezone: 'Asia/Kolkata' }
+const p = await computeDetailedPanchang(
+  '2026-11-12',
+  CHENNAI_LOCATION.latitude,
+  CHENNAI_LOCATION.longitude,
+  CHENNAI_LOCATION.timezone,
+  'en',
+);
+
+// Chandrashtamam — transit rasi (8th behind Moon, harikesanallur convention)
+// Distinct from natal Chandrabalam.
+console.log(p.chandrashtamam?.name_harikesanallur); // "Mesham"
+console.log(p.chandrashtamam_text_ist);              // "Mesham upto 02.34PM then Rishabham"
+
+// Natchatram (Nakshatra) with harikesanallur name
+console.log(p.panchang.nakshatra?.name);             // "Jyeshtha" (en locale)
+console.log(p.chandrashtamam?.name_ta);              // "மேஷம்" (Tamil)
+
+// Multi-entry sequence when Moon changes sign during the day
+p.chandrashtamam_sequence.forEach(e => {
+  console.log(e.name_harikesanallur, e.ends_at);
+});
+
+// Natal Chandrabalam (optional — only when birth rasi is known)
+const withNatal = await computeDetailedPanchang(
+  '2026-11-12',
+  CHENNAI_LOCATION.latitude,
+  CHENNAI_LOCATION.longitude,
+  CHENNAI_LOCATION.timezone,
+  'en',
+  { natalMoonRasiIndex: 4 }, // Kataka natal moon
+);
+console.log(withNatal.chandrabalam?.good_rashis);    // rashis auspicious for Kataka natal
+```
+
+### Key distinction: Chandrashtamam vs Chandrabalam
+
+| Field | Concept | Input | Output |
+|---|---|---|---|
+| `chandrashtamam` | Transit (daily) — 8th rasi counting backward from today's Moon | Today's Moon rasi | Rasi active/transitioning today |
+| `chandrabalam` | Natal (birth-time) — good rashis relative to birth Moon | Birth Moon rasi (optional) | Set of auspicious rashis |
+
+`chandrabalam` is `null` by default (no birth data). Pass `options.natalMoonRasiIndex` to compute it.
+
+### Ayanamsa
+
+The default ayanamsa is Lahiri (Chitrapaksha), which matches harikesanallur.com results for Chennai. You can override it:
+
+```typescript
+const p = await computeDetailedPanchang(date, lat, lon, tz, locale, {
+  ayanamsa: 'lahiri',  // default; matches harikesanallur Chennai results
+  // ayanamsa: 'raman' | 'kp_new' | 'kp_old' | 'kp_khullar' | 'manoj' | 'sayan'
+});
+```
+
 ### Birth Chart (Kundali)
 
 ```typescript
