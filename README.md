@@ -117,7 +117,7 @@ console.log(panchang.auspicious_timings.abhijit);
 // { start: "2026-07-04T17:23:00.000Z", end: "2026-07-04T18:11:00.000Z" }
 ```
 
-### Chennai / IST — harikesanallur.com convention
+### Chennai / IST — vakya-panchangam.com convention
 
 ```typescript
 import { computeDetailedPanchang, CHENNAI_LOCATION } from 'vpv-panchangam';
@@ -131,18 +131,18 @@ const p = await computeDetailedPanchang(
   'en',
 );
 
-// Chandrashtamam — transit rasi (8th behind Moon, harikesanallur convention)
+// Chandrashtamam — transit rasi (8th behind Moon, vakya panchangam convention)
 // Distinct from natal Chandrabalam.
-console.log(p.chandrashtamam?.name_harikesanallur); // "Mesham"
+console.log(p.chandrashtamam?.name_vakya_panchangam); // "Mesham"
 console.log(p.chandrashtamam_text_ist);              // "Mesham upto 02.34PM then Rishabham"
 
-// Natchatram (Nakshatra) with harikesanallur name
+// Natchatram (Nakshatra) with vakya panchangam name
 console.log(p.panchang.nakshatra?.name);             // "Jyeshtha" (en locale)
 console.log(p.chandrashtamam?.name_ta);              // "மேஷம்" (Tamil)
 
 // Multi-entry sequence when Moon changes sign during the day
 p.chandrashtamam_sequence.forEach(e => {
-  console.log(e.name_harikesanallur, e.ends_at);
+  console.log(e.name_vakya_panchangam, e.ends_at);
 });
 
 // Natal Chandrabalam (optional — only when birth rasi is known)
@@ -168,11 +168,11 @@ console.log(withNatal.chandrabalam?.good_rashis);    // rashis auspicious for Ka
 
 ### Ayanamsa
 
-The default ayanamsa is Lahiri (Chitrapaksha), which matches harikesanallur.com results for Chennai. You can override it:
+The default ayanamsa is Lahiri (Chitrapaksha), which matches vakya-panchangam.com results for Chennai. You can override it:
 
 ```typescript
 const p = await computeDetailedPanchang(date, lat, lon, tz, locale, {
-  ayanamsa: 'lahiri',  // default; matches harikesanallur Chennai results
+  ayanamsa: 'lahiri',  // default; matches vakya panchangam Chennai results
   // ayanamsa: 'raman' | 'kp_new' | 'kp_old' | 'kp_khullar' | 'manoj' | 'sayan'
 });
 ```

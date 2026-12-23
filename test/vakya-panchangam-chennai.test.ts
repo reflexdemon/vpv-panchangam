@@ -1,7 +1,7 @@
 /**
  * Harikesanallur Chennai convention integration tests.
  *
- * These tests verify that the panchang output matches harikesanallur.com for
+ * These tests verify that the panchang output matches vakya-panchangam.com for
  * Chennai (IST) on fixture dates, covering:
  *   - Fixture shape and content (Task 1)
  *   - Chandrashtamam field presence and sequence (Tasks 2-3)
@@ -10,8 +10,8 @@
  *   - IST display text formatting (Task 7)
  *   - Natal chandrabalam separation from transit chandrashtamam (Task 8)
  *
- * Fixture source: test/fixtures/harikesanallur/chennai-2026-10-11.json
- * Captured from harikesanallur.com on 2026-12-23 (months 10-12/2026 only).
+ * Fixture source: test/fixtures/vakya-panchangam/chennai-2026-10-11.json
+ * Captured from vakya-panchangam.com on 2026-12-23 (months 10-12/2026 only).
  */
 
 import { describe, test, expect } from "vitest";
@@ -20,7 +20,7 @@ import { computeDetailedPanchang } from "../src/api/get-panchang";
 
 // ─── Fixture loading ──────────────────────────────────────────────────────────
 
-const FIXTURE_PATH = "test/fixtures/harikesanallur/chennai-2026-10-11.json";
+const FIXTURE_PATH = "test/fixtures/vakya-panchangam/chennai-2026-10-11.json";
 type FixtureRecord = {
   date: string;
   location: string;
@@ -37,7 +37,7 @@ function loadFixtures(): Record<string, FixtureRecord> {
 
 // ─── Task 1: Fixture shape ────────────────────────────────────────────────────
 
-describe("Task 1: harikesanallur Chennai fixture shape", () => {
+describe("Task 1: vakya panchangam Chennai fixture shape", () => {
   test("fixture file exists and contains required sample dates", () => {
     const fx = loadFixtures();
     expect(fx["2026-11-01"]).toBeDefined();
@@ -45,7 +45,7 @@ describe("Task 1: harikesanallur Chennai fixture shape", () => {
     expect(fx["2026-10-30"]).toBeDefined();
   });
 
-  test("2026-11-01 fixture matches scraped harikesanallur data", () => {
+  test("2026-11-01 fixture matches scraped vakya panchangam data", () => {
     const fx = loadFixtures();
     expect(fx["2026-11-01"]!.natchatram_raw).toBe("Magam upto 02.37PM then Pooram");
     expect(fx["2026-11-01"]!.chandrashtamam_raw).toBe("Magaram");
@@ -82,7 +82,7 @@ describe("Task 2+3: chandrashtamam field in detailed panchang", () => {
     expect(r.chandrashtamam).not.toBeNull();
     // Moon in Vrishchika → chandrashtamam = Mesha (index 1)
     expect(r.chandrashtamam!.index).toBe(1);
-    expect(r.chandrashtamam!.name_harikesanallur).toBe("Mesham");
+    expect(r.chandrashtamam!.name_vakya_panchangam).toBe("Mesham");
   });
 
   test("2026-11-12 Chennai chandrashtamam_sequence has ≥2 entries (transition day)", async () => {
@@ -96,11 +96,11 @@ describe("Task 2+3: chandrashtamam field in detailed panchang", () => {
     expect((r.chandrashtamam_sequence?.length ?? 0)).toBeGreaterThanOrEqual(2);
     // Second entry should be Rishabham
     const second = r.chandrashtamam_sequence?.[1];
-    expect(second?.name_harikesanallur).toBe("Rishabham");
+    expect(second?.name_vakya_panchangam).toBe("Rishabham");
   });
 
   test("2026-11-01 Chennai chandrashtamam is Dhanusu (moon in Kataka sidereal)", async () => {
-    // NOTE: harikesanallur.com November 2026 page appears to serve December 2026
+    // NOTE: vakya-panchangam.com November 2026 page appears to serve December 2026
     // content (confirmed by Dec-01 showing identical data to Nov-01).
     // The correct sidereal Lahiri calculation for 2026-11-01 Chennai sunrise
     // has moon at ~93.5° (Kataka, sign 4), giving chandrashtamam = Dhanusu (9).
@@ -114,7 +114,7 @@ describe("Task 2+3: chandrashtamam field in detailed panchang", () => {
     expect(r.chandrashtamam).not.toBeNull();
     // Moon in Kataka (4): ((4-8+12)%12)+1 = 9 = Dhanusu
     expect(r.chandrashtamam!.index).toBe(9);
-    expect(r.chandrashtamam!.name_harikesanallur).toBe("Dhanusu");
+    expect(r.chandrashtamam!.name_vakya_panchangam).toBe("Dhanusu");
   });
 });
 
@@ -168,7 +168,7 @@ describe("Task 4: ayanamsa option is applied", () => {
 // ─── Task 5: Calibration — nakshatra name matches ────────────────────────────
 
 describe("Task 5: nakshatra name calibration", () => {
-  test("2026-11-12 nakshatra at sunrise matches Kettai (Jyeshtha, harikesanallur)", async () => {
+  test("2026-11-12 nakshatra at sunrise matches Kettai (Jyeshtha, vakya panchangam)", async () => {
     const r = await computeDetailedPanchang(
       "2026-11-12",
       13.0827,
@@ -196,7 +196,7 @@ describe("Task 5: nakshatra name calibration", () => {
   });
 
   test("2026-11-01 nakshatra at sunrise is Pushya (index 7, sidereal Lahiri)", async () => {
-    // Note: the harikesanallur.com November page appears to duplicate December content.
+    // Note: the vakya-panchangam.com November page appears to duplicate December content.
     // Sidereal Lahiri computation for 2026-11-01 Chennai gives moon at ~93.5°
     // = Pushya (nak index 7) in Kataka. Dec-01 would give Magha (nak 9) in Simha.
     const r = await computeDetailedPanchang(
@@ -210,10 +210,10 @@ describe("Task 5: nakshatra name calibration", () => {
   });
 });
 
-// ─── Task 6: Rasi and natchatram harikesanallur name fields ──────────────────
+// ─── Task 6: Rasi and natchatram vakya panchangam name fields ──────────────────
 
-describe("Task 6: harikesanallur name fields", () => {
-  test("moon sign carries name_harikesanallur field via chandrashtamam sequence", async () => {
+describe("Task 6: vakya panchangam name fields", () => {
+  test("moon sign carries name_vakya_panchangam field via chandrashtamam sequence", async () => {
     const r = await computeDetailedPanchang(
       "2026-11-12",
       13.0827,
@@ -223,8 +223,8 @@ describe("Task 6: harikesanallur name fields", () => {
     );
     // The moonsign at sunrise should be Vrishchika
     expect(r.rashi_nakshatra.moonsign?.index).toBe(8); // Vrishchika
-    // Chandrashtamam carries the harikesanallur name
-    expect(r.chandrashtamam!.name_harikesanallur).toBe("Mesham");
+    // Chandrashtamam carries the vakya panchangam name
+    expect(r.chandrashtamam!.name_vakya_panchangam).toBe("Mesham");
   });
 
   test("Tamil locale returns Tamil script rasi name", async () => {

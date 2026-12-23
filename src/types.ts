@@ -24,7 +24,7 @@ export type AyanamsaId =
 export interface PanchangOptions {
   /**
    * Ayanamsa for sidereal calculations.
-   * Default: "lahiri" (matches harikesanallur.com convention for Chennai).
+   * Default: "lahiri" (matches Vakya Panchangam convention for Chennai).
    */
   ayanamsa?: AyanamsaId;
   /**
@@ -154,8 +154,8 @@ export interface ChandrashtamamItem {
   index: number;
   /** English/Sanskrit name. */
   name_en: string;
-  /** Harikesanallur Romanised Tamil name. */
-  name_harikesanallur: string;
+  /** Vakya Panchangam Romanised Tamil name. */
+  name_vakya_panchangam: string;
   /** Tamil script name. */
   name_ta: string;
   /** ISO-8601 end of this entry. */
@@ -498,7 +498,7 @@ export interface PanchangResponse {
   /** Full sequence for the day (may contain 1-2 entries). */
   chandrashtamam_sequence: ChandrashtamamItem[];
   /**
-   * Harikesanallur-style IST display text, e.g. "Mesham upto 02.34PM then Rishabham".
+   * Vakya Panchangam-style IST display text, e.g. "Mesham upto 02.34PM then Rishabham".
    * Formatted for Chennai/IST convention; null when sequence is empty.
    */
   chandrashtamam_text_ist: string | null;

@@ -65,4 +65,4 @@ export {
 export { EphemerisService } from "./ephemeris";
 
 // Reference location constants
-export { CHENNAI_LOCATION } from "./constants/harikesanallur";
+export { CHENNAI_LOCATION } from "./constants/vakya-panchangam";

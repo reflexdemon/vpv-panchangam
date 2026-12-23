@@ -1,10 +1,10 @@
 /**
- * Harikesanallur (Chennai) convention constants and helpers.
+ * Vakya Panchangam (Chennai) convention constants and helpers.
  *
  * This module captures:
  *  - Chennai reference coordinates / timezone.
- *  - Rasi and Natchatram name mappings as used by harikesanallur.com.
- *  - A formatter that emits the site's "upto HH.MMAM/PM then Name" display text.
+ *  - Rasi and Natchatram name mappings as used by the Vakya Panchangam tradition.
+ *  - A formatter that emits the "upto HH.MMAM/PM then Name" IST display text.
  *
  * No ephemeris calls are made here; all functions are pure.
  */
@@ -17,10 +17,10 @@ export const CHENNAI_LOCATION = {
   timezone: "Asia/Kolkata",
 } as const;
 
-// ─── Rasi names (harikesanallur Romanised Tamil) ──────────────────────────────
+// ─── Rasi names (Vakya Panchangam Romanised Tamil) ────────────────────────────
 // 1-indexed; index 1 = Mesham (Aries) … 12 = Meenam (Pisces).
 
-export const HARIKESANALLUR_RASI_NAMES: Record<number, string> = {
+export const VAKYA_PANCHANGAM_RASI_NAMES: Record<number, string> = {
   1: "Mesham",
   2: "Rishabham",
   3: "Midhunam",
@@ -35,10 +35,10 @@ export const HARIKESANALLUR_RASI_NAMES: Record<number, string> = {
   12: "Meenam",
 };
 
-// ─── Natchatram names (harikesanallur Romanised Tamil) ────────────────────────
+// ─── Natchatram names (Vakya Panchangam Romanised Tamil) ──────────────────────
 // 0-indexed; index 0 = Ashwini … 26 = Revathi.
 
-export const HARIKESANALLUR_NATCHATRAM_NAMES: Record<number, string> = {
+export const VAKYA_PANCHANGAM_NATCHATRAM_NAMES: Record<number, string> = {
   0: "Ashwini",
   1: "Bharani",
   2: "Karthigai",
@@ -80,31 +80,30 @@ export const NATCHATRAM_ALIASES: Record<string, string> = {
   punarpoosam: "Punarpoosam",
   punrpoosam: "Punarpoosam",
   thiruvathirai: "Thiruvathirai",
+  thiruvatihirai: "Thiruvathirai",   // site spelling variant (Dec 2026)
   ayulyam: "Ayilyam",
 };
 
-/** Normalise a raw harikesanallur natchatram name to a canonical form. */
+/** Normalise a raw Vakya Panchangam natchatram name to a canonical form. */
 export function normaliseNatchatramName(raw: string): string {
   const key = raw.trim().toLowerCase();
   return NATCHATRAM_ALIASES[key] ?? raw.trim();
 }
 
-/** Normalise a raw harikesanallur rasi name to a canonical form. */
+/** Normalise a raw Vakya Panchangam rasi name to a canonical form. */
 export function normaliseRasiName(raw: string): string {
-  // The site is generally consistent for rasi names; trim and return.
   return raw.trim();
 }
 
 // ─── IST display formatter ────────────────────────────────────────────────────
 
 /**
- * Format an ISO-8601 UTC timestamp as a harikesanallur-style IST time string.
+ * Format an ISO-8601 UTC timestamp as a Vakya Panchangam-style IST time string.
  *
- * Returns e.g. "02.34PM" matching the site's `HH.MMAM/PM` format.
+ * Returns e.g. "02.34PM" matching the `HH.MMAM/PM` format used in Tamil calendars.
  */
 export function formatIst(isoUtc: string): string {
   const date = new Date(isoUtc);
-  // Format in IST
   const parts = new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata",
     hour: "numeric",
@@ -122,7 +121,7 @@ export function formatIst(isoUtc: string): string {
 }
 
 /**
- * Build a harikesanallur-style display string for a sequence of named entries
+ * Build a Vakya Panchangam-style display string for a sequence of named entries
  * that have ends_at ISO timestamps.
  *
  * For a single all-day entry returns just the name.
@@ -147,11 +146,9 @@ export function formatSequenceText(
     const isLast = i === entries.length - 1;
 
     if (isLast) {
-      // Last entry — no "upto" annotation needed
       parts.push(entry.name);
     } else {
-      const endsBeforeWindow =
-        new Date(entry.ends_at) < new Date(windowEnd);
+      const endsBeforeWindow = new Date(entry.ends_at) < new Date(windowEnd);
       if (endsBeforeWindow) {
         parts.push(`${entry.name} upto ${formatIst(entry.ends_at)}`);
       } else {

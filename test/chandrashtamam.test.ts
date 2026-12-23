@@ -5,7 +5,7 @@
  * the Moon sign (Moon counts as the 8th looking backward).
  * Formula: ((moonIdx - 8 + 12) % 12) + 1
  *
- * Verified against harikesanallur.com Chennai fixtures captured 2026-12-23.
+ * Verified against vakya-panchangam.com Chennai fixtures captured 2026-12-23.
  */
 
 import { describe, test, expect } from "vitest";
@@ -23,7 +23,7 @@ const nameHk = (i: number) =>
   ["", "Mesham", "Rishabham", "Midhunam", "Kadagam", "Simmam", "Kanni",
    "Thulam", "Viruchigam", "Dhanusu", "Magaram", "Kumbam", "Meenam"][i] ?? `Rashi${i}`;
 
-describe("chandrashtamamIndex — harikesanallur convention", () => {
+describe("chandrashtamamIndex — vakya panchangam convention", () => {
   // Moon in Vrishchika (8) → ((8-8+12)%12)+1 = 1 = Mesha ✓ (2026-11-12 fixture)
   test("moon Vrishchika (8) → Mesha (1)", () => {
     expect(chandrashtamamIndex(8)).toBe(1);
@@ -71,7 +71,7 @@ describe("chandrashtamamFromMoonSign", () => {
     const item = chandrashtamamFromMoonSign(ms, nameEn, nameHk);
     expect(item.index).toBe(1);
     expect(item.name_en).toBe("Mesha");
-    expect(item.name_harikesanallur).toBe("Mesham");
+    expect(item.name_vakya_panchangam).toBe("Mesham");
     expect(item.ends_at).toBe("2026-11-12T09:04:00.000Z");
   });
 
@@ -95,9 +95,9 @@ describe("chandrashtamamSequenceFromMoonSigns", () => {
     const result = chandrashtamamSequenceFromMoonSigns(moonSigns, nameEn, nameHk);
     expect(result.sequence).toHaveLength(2);
     expect(result.current.index).toBe(1); // Mesha
-    expect(result.current.name_harikesanallur).toBe("Mesham");
+    expect(result.current.name_vakya_panchangam).toBe("Mesham");
     expect(result.sequence[1]!.index).toBe(2); // Vrishabha
-    expect(result.sequence[1]!.name_harikesanallur).toBe("Rishabham");
+    expect(result.sequence[1]!.name_vakya_panchangam).toBe("Rishabham");
   });
 
   test("propagates starts_at between consecutive items", () => {

@@ -6,7 +6,7 @@ the browser using the Swiss Ephemeris WebAssembly build — nothing is sent to a
 server.
 
 **Default location:** Chennai, India (13.0827°N, 80.2707°E, Asia/Kolkata) —
-matching the harikesanallur.com Tamil calendar reference convention.
+matching the vakya panchangam (harikesanallur.com) Tamil calendar reference convention.
 
 The page has two tabs:
 

@@ -77,10 +77,10 @@ import {
 } from "../constants/calendars";
 import { NAK_SPAN } from "../constants/panchang";
 import {
-  HARIKESANALLUR_RASI_NAMES,
-  HARIKESANALLUR_NATCHATRAM_NAMES,
+  VAKYA_PANCHANGAM_RASI_NAMES,
+  VAKYA_PANCHANGAM_NATCHATRAM_NAMES,
   formatSequenceText,
-} from "../constants/harikesanallur";
+} from "../constants/vakya-panchangam";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -499,14 +499,14 @@ export async function computeDetailedPanchang(
     const chandrashtamamResult = chandrashtamamSequenceFromMoonSigns(
       moonSignSeq,
       (idx) => table.rashis[idx - 1] ?? "",
-      (idx) => HARIKESANALLUR_RASI_NAMES[idx] ?? "",
+      (idx) => VAKYA_PANCHANGAM_RASI_NAMES[idx] ?? "",
       (idx) => taTable.rashis[idx - 1] ?? "",
     );
     const chandrashtamamTextIst =
       chandrashtamamResult.sequence.length > 0
         ? formatSequenceText(
             chandrashtamamResult.sequence.map((e) => ({
-              name: e.name_harikesanallur,
+              name: e.name_vakya_panchangam,
               ends_at: e.ends_at,
             })),
             jdToIso(nextSunriseJd, ephe),

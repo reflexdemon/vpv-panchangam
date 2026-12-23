@@ -1,9 +1,9 @@
 /**
- * Dev-only script: fetch Chennai Natchatram/Chandrashtamam data from harikesanallur.com
- * and emit test/fixtures/harikesanallur/chennai-2026-10-11.json.
+ * Dev-only script: fetch Chennai Natchatram/Chandrashtamam data from harikesanallur.com (Vakya Panchangam)
+ * and emit test/fixtures/vakya-panchangam/chennai-2026-10-11.json.
  *
  * Usage:
- *   node scripts/fetch-harikesanallur-fixtures.mjs
+ *   node scripts/fetch-vakya-panchangam-fixtures.mjs
  *
  * NOTE: The site currently serves December 2026 data for months 06-09/2026
  * (URL path /tamil-calendar/06/2026 through /tamil-calendar/09/2026 all return
@@ -23,7 +23,7 @@ const MONTHS_TO_FETCH = [10, 11, 12]; // months available as of 2026-12-23
 const YEAR = 2026;
 const BASE_URL = "https://www.harikesanallur.com/tamil-calendar";
 const OUTPUT_PATH = new URL(
-  "../test/fixtures/harikesanallur/chennai-2026-10-11.json",
+  "../test/fixtures/vakya-panchangam/chennai-2026-10-11.json",
   import.meta.url,
 );
 
@@ -63,7 +63,7 @@ function extractDayRecords(text) {
   const records = [];
   // Split on "Date" followed by a DD-MM-YYYY pattern to find each day block
   const dayPattern =
-    /Date(\d{2}-\d{2}-\d{4})([\s\S]*?)(?=Date\d{2}-\d{2}-\d{4}|$)/g;
+    /Date\s*(\d{2}-\d{2}-\d{4})([\s\S]*?)(?=Date\s*\d{2}-\d{2}-\d{4}|$)/g;
   let m;
   while ((m = dayPattern.exec(text)) !== null) {
     const dateRaw = m[1];

@@ -787,17 +787,17 @@
       p.rashi_nakshatra
     );
 
-    // 5b — chandrashtamam (transit) — harikesanallur Chennai convention
+    // 5b — chandrashtamam (transit) — vakya panchangam Chennai convention
     var csDiv = el("div");
     if (p.chandrashtamam) {
       var csRows = [];
       if (p.chandrashtamam_text_ist) {
-        csRows.push(["IST display (harikesanallur style)", p.chandrashtamam_text_ist, ""]);
+        csRows.push(["IST display (vakya panchangam style)", p.chandrashtamam_text_ist, ""]);
       }
       (p.chandrashtamam_sequence || []).forEach(function (e, i) {
         csRows.push([
           "Chandrashtamam " + (i + 1),
-          e.name_harikesanallur + " (" + e.name_ta + ")",
+          e.name_vakya_panchangam + " (" + e.name_ta + ")",
           "till " + fmtTzAuto(e.ends_at),
         ]);
       });
