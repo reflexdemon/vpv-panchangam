@@ -5,14 +5,17 @@ Live showcase of every `vpv-panchangam` feature, driven from the source build
 the browser using the Swiss Ephemeris WebAssembly build — nothing is sent to a
 server.
 
+**Default location:** Chennai, India (13.0827°N, 80.2707°E, Asia/Kolkata) —
+matching the harikesanallur.com Tamil calendar reference convention.
+
 The page has two tabs:
 
 - **Panchang** — sunrise/sunset, vara, tithi/nakshatra/yoga/karana
-  (current + sequences), rashi & nakshatra, all calendars (Lunar / Kali /
-  National Civil / Tamil), ritu & ayana, auspicious & inauspicious windows,
-  Udaya Lagna, Chandra/Tara balam, Shool/Vasa, Ganda Mula & Ravi Yoga,
-  Gowri Panchangam, Hora, Nalla Neram, Tyajyam, and a combined
-  "day-at-a-glance" muhurta timeline.
+  (current + sequences), rashi & nakshatra, **Chandrashtamam** (transit 8th-rasi
+  from Moon with IST display text), all calendars (Lunar / Kali / National Civil
+  / Tamil), ritu & ayana, auspicious & inauspicious windows, Udaya Lagna,
+  Chandra/Tara balam, Shool/Vasa, Ganda Mula & Ravi Yoga, Gowri Panchangam,
+  Hora, Nalla Neram, Tyajyam, and a combined "day-at-a-glance" muhurta timeline.
 - **Kundali** — birth details, full planet table (retrograde, combust,
   exaltation, digbala, …), D1 in a South-Indian fixed-sign grid *and* an
   ECharts sidereal wheel, all bar charts for the divisional vargas (D1 → D60),

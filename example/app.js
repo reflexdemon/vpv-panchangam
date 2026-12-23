@@ -16,8 +16,8 @@
   var state = {
     date: new Date().toISOString().slice(0, 10),
     time: "12:00",
-    lat: 23.1765,
-    lon: 75.7885,
+    lat: 13.0827,
+    lon: 80.2707,
     tz: "Asia/Kolkata",
     ayanamsa: "lahiri",
     locale: "en",
@@ -787,6 +787,32 @@
       p.rashi_nakshatra
     );
 
+    // 5b — chandrashtamam (transit) — harikesanallur Chennai convention
+    var csDiv = el("div");
+    if (p.chandrashtamam) {
+      var csRows = [];
+      if (p.chandrashtamam_text_ist) {
+        csRows.push(["IST display (harikesanallur style)", p.chandrashtamam_text_ist, ""]);
+      }
+      (p.chandrashtamam_sequence || []).forEach(function (e, i) {
+        csRows.push([
+          "Chandrashtamam " + (i + 1),
+          e.name_harikesanallur + " (" + e.name_ta + ")",
+          "till " + fmtTzAuto(e.ends_at),
+        ]);
+      });
+      csDiv.appendChild(table(["Item", "Rasi", "Till (IST)"], csRows));
+    } else {
+      csDiv.appendChild(el("p", null, "Chandrashtamam not available"));
+    }
+    section(
+      view,
+      "Chandrashtamam (transit — 8th from Moon)",
+      csDiv,
+      panchangSpec("p.chandrashtamam, p.chandrashtamam_sequence, p.chandrashtamam_text_ist"),
+      { chandrashtamam: p.chandrashtamam, chandrashtamam_sequence: p.chandrashtamam_sequence }
+    );
+
     // 6 — calendars
     var lm = p.lunar_month;
     var calRows = [
@@ -907,14 +933,20 @@
 
     // 11 — chandrabalam & tarabalam
     var bal = el("div");
-    bal.appendChild(
-      table(
-        ["Good rashis for Moon", ""],
-        p.chandrabalam.good_rashis.map(function (r) {
-          return [r.rashi, "Rashi " + r.index];
-        })
-      )
-    );
+    if (p.chandrabalam) {
+      bal.appendChild(
+        table(
+          ["Good rashis for Moon (natal)", ""],
+          p.chandrabalam.good_rashis.map(function (r) {
+            return [r.rashi, "Rashi " + r.index];
+          })
+        )
+      );
+    } else {
+      var cbNote = el("p");
+      cbNote.textContent = "Natal Chandrabalam not computed (pass options.natalMoonRasiIndex to enable).";
+      bal.appendChild(cbNote);
+    }
     bal.appendChild(
       table(
         ["Good nakshatras (Tarabalam)", "Index"],
