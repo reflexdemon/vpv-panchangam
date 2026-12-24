@@ -801,7 +801,7 @@
           "till " + fmtTzAuto(e.ends_at),
         ]);
       });
-      csDiv.appendChild(table(["Item", "Rasi", "Till (IST)"], csRows));
+      csDiv.appendChild(table(["Item", "Rasi", "Till"], csRows));
     } else {
       csDiv.appendChild(el("p", null, "Chandrashtamam not available"));
     }

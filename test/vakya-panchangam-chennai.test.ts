@@ -17,6 +17,7 @@
 import { describe, test, expect } from "vitest";
 import fs from "node:fs";
 import { computeDetailedPanchang } from "../src/api/get-panchang";
+import { computeChart } from "../src/api/calculate";
 
 // ─── Fixture loading ──────────────────────────────────────────────────────────
 
@@ -274,7 +275,7 @@ describe("Task 7: chandrashtamam_text_ist formatting", () => {
 // ─── Task 8: Natal chandrabalam separation ───────────────────────────────────
 
 describe("Task 8: natal chandrabalam vs transit chandrashtamam", () => {
-  test("default panchang has null chandrabalam (no natal rasi supplied)", async () => {
+  test("default panchang has empty chandrabalam.good_rashis (no natal rasi supplied)", async () => {
     const r = await computeDetailedPanchang(
       "2026-11-01",
       13.0827,
@@ -282,10 +283,12 @@ describe("Task 8: natal chandrabalam vs transit chandrashtamam", () => {
       "Asia/Kolkata",
       "en",
     );
-    expect(r.chandrabalam).toBeNull();
+    // Non-null but empty when no natal rasi is provided (backward-compatible)
+    expect(r.chandrabalam).not.toBeNull();
+    expect(r.chandrabalam.good_rashis).toHaveLength(0);
   });
 
-  test("chandrabalam is computed when natalMoonRasiIndex is provided", async () => {
+  test("chandrabalam is populated when natalMoonRasiIndex is provided", async () => {
     const r = await computeDetailedPanchang(
       "2026-11-01",
       13.0827,
@@ -294,11 +297,10 @@ describe("Task 8: natal chandrabalam vs transit chandrashtamam", () => {
       "en",
       { natalMoonRasiIndex: 5 }, // Simha
     );
-    expect(r.chandrabalam).not.toBeNull();
-    expect(r.chandrabalam!.good_rashis.length).toBeGreaterThan(0);
+    expect(r.chandrabalam.good_rashis.length).toBeGreaterThan(0);
   });
 
-  test("chandrabalam for natal Simha (5) does NOT hardcode Vrishabha (2)", async () => {
+  test("chandrabalam for natal Simha (5) does NOT return the old hardcoded Vrishabha (2) set", async () => {
     const r = await computeDetailedPanchang(
       "2026-11-01",
       13.0827,
@@ -307,11 +309,30 @@ describe("Task 8: natal chandrabalam vs transit chandrashtamam", () => {
       "en",
       { natalMoonRasiIndex: 5 },
     );
-    // Good rashis for Simha (5) should include offset-based rashis, not Vrishabha-set
-    const goodIndices = r.chandrabalam!.good_rashis.map((x) => x.index);
-    // For natal Simha(5), offsets 1,3,6,7,10,11 → 5,7,10,11,2,3
-    // Definitely should NOT match the hardcoded Vrishabha(2) set [2,4,7,8,11,12]
+    const goodIndices = r.chandrabalam.good_rashis.map((x) => x.index);
+    // For natal Simha(5), offsets 1,3,6,7,10,11 → rashis 5,7,10,11,2,3
+    // Must differ from the old hardcoded Vrishabha(2) set [2,4,7,8,11,12]
     expect(goodIndices).not.toEqual([2, 4, 7, 8, 11, 12]);
+  });
+
+  test("throws INVALID_INPUT for out-of-range natalMoonRasiIndex", async () => {
+    await expect(
+      computeDetailedPanchang("2026-11-01", 13.0827, 80.2707, "Asia/Kolkata", "en", {
+        natalMoonRasiIndex: 13,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_INPUT" });
+
+    await expect(
+      computeDetailedPanchang("2026-11-01", 13.0827, 80.2707, "Asia/Kolkata", "en", {
+        natalMoonRasiIndex: 0,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_INPUT" });
+
+    await expect(
+      computeDetailedPanchang("2026-11-01", 13.0827, 80.2707, "Asia/Kolkata", "en", {
+        natalMoonRasiIndex: 1.5,
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_INPUT" });
   });
 
   test("chandrashtamam and chandrabalam are independent values", async () => {
@@ -324,10 +345,106 @@ describe("Task 8: natal chandrabalam vs transit chandrashtamam", () => {
       { natalMoonRasiIndex: 2 }, // Vrishabha natal
     );
     // Chandrashtamam = transit: moon in Kataka (4) → Dhanusu (9)
-    expect(r.chandrashtamam!.index).toBe(9); // Dhanusu
+    expect(r.chandrashtamam!.index).toBe(9);
     // Chandrabalam = natal good rashis for Vrishabha birth sign
-    expect(r.chandrabalam!.good_rashis.some((x) => x.index === 2)).toBe(true); // Vrishabha good for itself
-    // They are different things
-    expect(r.chandrashtamam!.index).not.toBe(2); // not the natal sign
+    expect(r.chandrabalam.good_rashis.some((x) => x.index === 2)).toBe(true);
+    expect(r.chandrashtamam!.index).not.toBe(2);
+  });
+});
+
+// ─── Ayanamsa leakage regression (Bug 1 + 2) ─────────────────────────────────
+
+describe("Ayanamsa isolation — no leakage between calls", () => {
+  test("default panchang after computeChart(raman) still returns lahiri-consistent nakshatra", async () => {
+    // Run a chart with raman ayanamsa, then run a default panchang.
+    // The panchang must reflect lahiri (its documented default), not raman.
+    await computeChart(
+      {
+        date: "2026-11-12",
+        time: "12:00",
+        latitude: 13.0827,
+        longitude: 80.2707,
+        timezone: "Asia/Kolkata",
+        ayanamsa: "raman",
+      },
+      "en",
+    );
+
+    const panchang = await computeDetailedPanchang(
+      "2026-11-12",
+      13.0827,
+      80.2707,
+      "Asia/Kolkata",
+      "en",
+      // no ayanamsa option → should default to lahiri
+    );
+
+    // With lahiri on 2026-11-12 Chennai, nakshatra at sunrise is Kettai (index 17)
+    expect(panchang.panchang.nakshatra!.index).toBe(17);
+  });
+
+  test("explicit lahiri call after raman call returns same result as first lahiri call", async () => {
+    const first = await computeDetailedPanchang(
+      "2026-11-12",
+      13.0827,
+      80.2707,
+      "Asia/Kolkata",
+      "en",
+      { ayanamsa: "lahiri" },
+    );
+
+    // Inject a raman call in between
+    await computeDetailedPanchang(
+      "2026-11-12",
+      13.0827,
+      80.2707,
+      "Asia/Kolkata",
+      "en",
+      { ayanamsa: "raman" },
+    );
+
+    const second = await computeDetailedPanchang(
+      "2026-11-12",
+      13.0827,
+      80.2707,
+      "Asia/Kolkata",
+      "en",
+      { ayanamsa: "lahiri" },
+    );
+
+    expect(second.panchang.nakshatra!.index).toBe(first.panchang.nakshatra!.index);
+  });
+});
+
+// ─── Natchatram VP name field (Bug 8) ────────────────────────────────────────
+
+describe("Natchatram Vakya Panchangam name field", () => {
+  test("nakshatra carries name_vakya_panchangam on current and sequence", async () => {
+    const r = await computeDetailedPanchang(
+      "2026-11-12",
+      13.0827,
+      80.2707,
+      "Asia/Kolkata",
+      "en",
+    );
+    // Kettai is index 17
+    expect(r.panchang.nakshatra!.name_vakya_panchangam).toBe("Kettai");
+    for (const n of r.panchang.nakshatra_sequence) {
+      expect(n.name_vakya_panchangam).toBeTruthy();
+    }
+  });
+
+  test("natchatram_text_ist is populated and formatted correctly", async () => {
+    const r = await computeDetailedPanchang(
+      "2026-11-12",
+      13.0827,
+      80.2707,
+      "Asia/Kolkata",
+      "en",
+    );
+    // 2026-11-12: Kettai upto ~2:34PM then Moolam
+    expect(r.panchang.natchatram_text_ist).toMatch(
+      /^Kettai upto \d{2}\.\d{2}(AM|PM) then Moolam$/,
+    );
   });
 });

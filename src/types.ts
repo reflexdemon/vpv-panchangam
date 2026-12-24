@@ -107,6 +107,8 @@ export interface PlanetPosition {
 export interface PanchangItem {
   index: number;
   name: string; // locale-resolved
+  /** Vakya Panchangam Romanised Tamil name (nakshatra only; undefined for tithi/yoga/karana). */
+  name_vakya_panchangam?: string;
   starts_at?: string; // ISO datetime
   ends_at: string;
 }
@@ -433,6 +435,8 @@ export interface PanchangResponse {
     tithi_sequence: PanchangItem[];
     nakshatra: PanchangItem | null;
     nakshatra_sequence: PanchangItem[];
+    /** Vakya Panchangam-style IST display text for today's nakshatra, e.g. "Kettai upto 02.34PM then Moolam". */
+    natchatram_text_ist: string | null;
     yoga: PanchangItem | null;
     yoga_sequence: PanchangItem[];
     karana: PanchangItem | null;
@@ -491,8 +495,15 @@ export interface PanchangResponse {
     end: string;
   }>;
   /**
-   * Chandrashtamam (transit) — 8th rasi from the current Moon rasi.
-   * Present whenever a moon-sign sequence is available.
+   * Natal Chandrabalam — good rashis relative to the birth Moon sign.
+   * When `natalMoonRasiIndex` is not supplied, `good_rashis` is an empty array
+   * (no birth data). Pass `options.natalMoonRasiIndex` to get a meaningful result.
+   * @deprecated Relying on the default empty list is deprecated; always supply natalMoonRasiIndex.
+   */
+  chandrabalam: Chandrabalam;
+  /**
+   * Chandrashtamam (transit) — 8th rasi counting backward from the current Moon rasi.
+   * Distinct from natal Chandrabalam.
    */
   chandrashtamam: ChandrashtamamItem | null;
   /** Full sequence for the day (may contain 1-2 entries). */
@@ -502,11 +513,6 @@ export interface PanchangResponse {
    * Formatted for Chennai/IST convention; null when sequence is empty.
    */
   chandrashtamam_text_ist: string | null;
-  /**
-   * Natal Chandrabalam — only present when natalMoonRasiIndex option is supplied.
-   * @deprecated as a default panchang field; pass natalMoonRasiIndex to compute.
-   */
-  chandrabalam: Chandrabalam | null;
   tarabalam: Tarabalam;
   shool_vasa: {
     disha_shool: string;
@@ -588,6 +594,7 @@ export class PanchangError extends Error {
     public code:
       | "INVALID_DATE"
       | "INVALID_LOCATION"
+      | "INVALID_INPUT"
       | "CALCULATION_FAILED"
       | "EPHEMERIS_ERROR",
     detail: string,
