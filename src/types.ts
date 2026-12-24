@@ -19,6 +19,21 @@ export type Planet =
 export type AyanamsaId =
   "lahiri" | "kp_new" | "kp_old" | "raman" | "kp_khullar" | "sayan" | "manoj";
 
+// ─── Panchang computation options ────────────────────────────────────────────
+
+export interface PanchangOptions {
+  /**
+   * Ayanamsa for sidereal calculations.
+   * Default: "lahiri" (matches Vakya Panchangam convention for Chennai).
+   */
+  ayanamsa?: AyanamsaId;
+  /**
+   * Natal moon rasi index (1-12) for Chandrabalam computation.
+   * When omitted, `chandrabalam` in the response is null.
+   */
+  natalMoonRasiIndex?: number;
+}
+
 export type VargaNumber =
   1 | 2 | 3 | 4 | 7 | 9 | 10 | 11 | 12 | 16 | 20 | 24 | 27 | 30 | 40 | 45 | 60;
 
@@ -92,6 +107,8 @@ export interface PlanetPosition {
 export interface PanchangItem {
   index: number;
   name: string; // locale-resolved
+  /** Vakya Panchangam Romanised Tamil name (nakshatra only; undefined for tithi/yoga/karana). */
+  name_vakya_panchangam?: string;
   starts_at?: string; // ISO datetime
   ends_at: string;
 }
@@ -125,6 +142,28 @@ export interface NakshatraPada {
 
 export interface Chandrabalam {
   good_rashis: Array<{ rashi: string; index: number }>;
+}
+
+// ─── Chandrashtamam (transit) ─────────────────────────────────────────────────
+
+/**
+ * One entry in the Chandrashtamam sequence for a calendar day.
+ * Chandrashtamam = 8th rasi from current Moon rasi (transit concept).
+ * Distinct from natal Chandrabalam.
+ */
+export interface ChandrashtamamItem {
+  /** Rasi index 1-12 (Mesha=1). */
+  index: number;
+  /** English/Sanskrit name. */
+  name_en: string;
+  /** Vakya Panchangam Romanised Tamil name. */
+  name_vakya_panchangam: string;
+  /** Tamil script name. */
+  name_ta: string;
+  /** ISO-8601 end of this entry. */
+  ends_at: string;
+  /** ISO-8601 start (set for all but the first entry). */
+  starts_at?: string;
 }
 
 export interface Tarabalam {
@@ -396,6 +435,8 @@ export interface PanchangResponse {
     tithi_sequence: PanchangItem[];
     nakshatra: PanchangItem | null;
     nakshatra_sequence: PanchangItem[];
+    /** Vakya Panchangam-style IST display text for today's nakshatra, e.g. "Kettai upto 02.34PM then Moolam". */
+    natchatram_text_ist: string | null;
     yoga: PanchangItem | null;
     yoga_sequence: PanchangItem[];
     karana: PanchangItem | null;
@@ -453,7 +494,25 @@ export interface PanchangResponse {
     start: string;
     end: string;
   }>;
+  /**
+   * Natal Chandrabalam — good rashis relative to the birth Moon sign.
+   * When `natalMoonRasiIndex` is not supplied, `good_rashis` is an empty array
+   * (no birth data). Pass `options.natalMoonRasiIndex` to get a meaningful result.
+   * @deprecated Relying on the default empty list is deprecated; always supply natalMoonRasiIndex.
+   */
   chandrabalam: Chandrabalam;
+  /**
+   * Chandrashtamam (transit) — 8th rasi counting backward from the current Moon rasi.
+   * Distinct from natal Chandrabalam.
+   */
+  chandrashtamam: ChandrashtamamItem | null;
+  /** Full sequence for the day (may contain 1-2 entries). */
+  chandrashtamam_sequence: ChandrashtamamItem[];
+  /**
+   * Vakya Panchangam-style IST display text, e.g. "Mesham upto 02.34PM then Rishabham".
+   * Formatted for Chennai/IST convention; null when sequence is empty.
+   */
+  chandrashtamam_text_ist: string | null;
   tarabalam: Tarabalam;
   shool_vasa: {
     disha_shool: string;
@@ -535,6 +594,7 @@ export class PanchangError extends Error {
     public code:
       | "INVALID_DATE"
       | "INVALID_LOCATION"
+      | "INVALID_INPUT"
       | "CALCULATION_FAILED"
       | "EPHEMERIS_ERROR",
     detail: string,
