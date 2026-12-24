@@ -7258,6 +7258,45 @@ function computeChandrabalam(birthSignId, namesFn) {
   return { good_rashis };
 }
 
+// src/calculations/chandrashtamam.ts
+function chandrashtamamIndex(moonRasiIndex) {
+  return (moonRasiIndex - 8 + 12) % 12 + 1;
+}
+function chandrashtamamFromMoonSign(moonSign, nameEnFn, nameVpFn, nameTaFn) {
+  const idx = chandrashtamamIndex(moonSign.index);
+  return {
+    index: idx,
+    name_en: nameEnFn(idx),
+    name_vakya_panchangam: nameVpFn ? nameVpFn(idx) : nameEnFn(idx),
+    name_ta: nameTaFn ? nameTaFn(idx) : nameEnFn(idx),
+    ends_at: moonSign.ends_at,
+    ...moonSign.starts_at != null ? { starts_at: moonSign.starts_at } : {}
+  };
+}
+function chandrashtamamSequenceFromMoonSigns(moonSigns, nameEnFn, nameVpFn, nameTaFn) {
+  const sequence = moonSigns.map(
+    (ms) => chandrashtamamFromMoonSign(ms, nameEnFn, nameVpFn, nameTaFn)
+  );
+  for (let i = 1; i < sequence.length; i++) {
+    if (!sequence[i].starts_at) {
+      sequence[i] = {
+        ...sequence[i],
+        starts_at: sequence[i - 1].ends_at
+      };
+    }
+  }
+  return {
+    current: sequence[0] ?? {
+      index: 1,
+      name_en: "",
+      name_vakya_panchangam: "",
+      name_ta: "",
+      ends_at: ""
+    },
+    sequence
+  };
+}
+
 // src/calculations/ganda-mula-ravi-yoga.ts
 var GANDA_MULA_INDICES = /* @__PURE__ */ new Set([0, 8, 9, 17, 18, 26]);
 function detectGandaMula(nakshatras) {
@@ -7280,6 +7319,84 @@ function detectRaviYoga(sunNakIdx, weekday, sunriseIso, sunsetIso) {
   return { start: sunriseIso, end: sunsetIso };
 }
 
+// src/constants/vakya-panchangam.ts
+var VAKYA_PANCHANGAM_RASI_NAMES = {
+  1: "Mesham",
+  2: "Rishabham",
+  3: "Midhunam",
+  4: "Kadagam",
+  5: "Simmam",
+  6: "Kanni",
+  7: "Thulam",
+  8: "Viruchigam",
+  9: "Dhanusu",
+  10: "Magaram",
+  11: "Kumbam",
+  12: "Meenam"
+};
+var VAKYA_PANCHANGAM_NATCHATRAM_NAMES = {
+  0: "Ashwini",
+  1: "Bharani",
+  2: "Karthigai",
+  3: "Rohini",
+  4: "Mirugasirisham",
+  5: "Thiruvathirai",
+  6: "Punarpoosam",
+  7: "Poosam",
+  8: "Ayilyam",
+  9: "Magam",
+  10: "Pooram",
+  11: "Uthiram",
+  12: "Hastham",
+  13: "Chithirai",
+  14: "Swathi",
+  15: "Vishagam",
+  16: "Anusham",
+  17: "Kettai",
+  18: "Moolam",
+  19: "Pooradam",
+  20: "Uthiradam",
+  21: "Thiruvonam",
+  22: "Avittam",
+  23: "Sadhayam",
+  24: "Poorattathi",
+  25: "Uthirattathi",
+  26: "Revathi"
+};
+function formatIst(isoUtc) {
+  const date = new Date(isoUtc);
+  const parts = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true
+  }).formatToParts(date);
+  const hour = parts.find((p) => p.type === "hour")?.value ?? "0";
+  const minute = parts.find((p) => p.type === "minute")?.value ?? "00";
+  const dayPeriod = (parts.find((p) => p.type === "dayPeriod")?.value ?? "AM").toUpperCase();
+  return `${hour.padStart(2, "0")}.${minute}${dayPeriod}`;
+}
+function formatSequenceText(entries, windowEnd) {
+  if (entries.length === 0) return "";
+  if (entries.length === 1) return entries[0].name;
+  const parts = [];
+  for (let i = 0; i < entries.length; i++) {
+    const entry = entries[i];
+    const isLast = i === entries.length - 1;
+    if (isLast) {
+      parts.push(entry.name);
+    } else {
+      const endsBeforeWindow = new Date(entry.ends_at) < new Date(windowEnd);
+      if (endsBeforeWindow) {
+        parts.push(`${entry.name} upto ${formatIst(entry.ends_at)}`);
+      } else {
+        parts.push(entry.name);
+      }
+    }
+  }
+  return parts.join(" then ");
+}
+
 // src/api/get-panchang.ts
 function todayDate() {
   return (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
@@ -7288,17 +7405,21 @@ function dateToJdNoon(dateStr, ephe) {
   const [y, m, d] = dateStr.split("-").map(Number);
   return ephe.julday(y, m, d, 12);
 }
-async function computeDetailedPanchang(date, latitude, longitude, timezone = "UTC", locale4 = "en") {
+async function computeDetailedPanchang(date, latitude, longitude, timezone = "UTC", locale4 = "en", options = {}) {
   const ephe = EphemerisService.getInstance();
+  const effectiveAyanamsa = options.ayanamsa ?? "lahiri";
   if (!ephe.initialized) {
     try {
-      await ephe.init();
+      await ephe.init({ ayanamsa: effectiveAyanamsa });
     } catch (err) {
       throw new PanchangError(
         "EPHEMERIS_ERROR",
         `Ephemeris initialization failed: ${String(err)}`
       );
     }
+  }
+  if (effectiveAyanamsa !== "sayan") {
+    ephe.setAyanamsa(effectiveAyanamsa);
   }
   const dateStr = date ?? todayDate();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
@@ -7311,6 +7432,15 @@ async function computeDetailedPanchang(date, latitude, longitude, timezone = "UT
       "INVALID_LOCATION",
       `Invalid coordinates: ${lat}, ${lon}`
     );
+  }
+  if (options.natalMoonRasiIndex != null) {
+    const idx = options.natalMoonRasiIndex;
+    if (!Number.isInteger(idx) || idx < 1 || idx > 12) {
+      throw new PanchangError(
+        "INVALID_INPUT",
+        `natalMoonRasiIndex must be an integer from 1 to 12, got: ${idx}`
+      );
+    }
   }
   try {
     const table = getLocaleTable(locale4);
@@ -7353,7 +7483,11 @@ async function computeDetailedPanchang(date, latitude, longitude, timezone = "UT
       ephe,
       (i) => table.nakshatras[i] ?? `Nak ${i}`
     );
-    const nakNow = nakSeq[0] ?? null;
+    const nakSeqVp = nakSeq.map((n) => ({
+      ...n,
+      name_vakya_panchangam: VAKYA_PANCHANGAM_NATCHATRAM_NAMES[n.index] ?? n.name
+    }));
+    const nakNow = nakSeqVp[0] ?? null;
     const yogaSeq = generateYogas(
       winStart,
       winEnd,
@@ -7417,10 +7551,10 @@ async function computeDetailedPanchang(date, latitude, longitude, timezone = "UT
       const nextSunriseMs = (nextSunriseJd - 24405875e-1) * 864e5;
       return ws >= sunriseMs && ws < nextSunriseMs;
     };
-    for (let ni = 0; ni < nakSeq.length; ni++) {
-      const nak = nakSeq[ni];
+    for (let ni = 0; ni < nakSeqVp.length; ni++) {
+      const nak = nakSeqVp[ni];
       const isFirst = ni === 0;
-      const isLast = ni === nakSeq.length - 1;
+      const isLast = ni === nakSeqVp.length - 1;
       let nakStartJd;
       if (isFirst) {
         const nakEndJd0 = new Date(nak.ends_at).getTime() / 864e5 + 24405875e-1;
@@ -7528,9 +7662,9 @@ async function computeDetailedPanchang(date, latitude, longitude, timezone = "UT
       table.samvatsaras
     );
     const sunSignStartJd = findLastSankranti(jdNoon, sunSignId, ephe);
+    const taTable = locale4 === "ta" ? table : getLocaleTable("ta");
     let tamilCal = null;
     try {
-      const taTable = locale4 === "ta" ? table : getLocaleTable("ta");
       tamilCal = computeTamilCalendar(
         jdNoon,
         sunSignId,
@@ -7544,11 +7678,37 @@ async function computeDetailedPanchang(date, latitude, longitude, timezone = "UT
     } catch {
     }
     const tarabalam = computeTarabalam(3, (i) => table.nakshatras[i] ?? "");
-    const chandrabalam = computeChandrabalam(2, (i) => table.rashis[i] ?? "");
+    const chandrabalam = computeChandrabalam(
+      options.natalMoonRasiIndex ?? 0,
+      (i) => table.rashis[i] ?? ""
+    );
+    if (!options.natalMoonRasiIndex) {
+      chandrabalam.good_rashis = [];
+    }
+    const chandrashtamamResult = chandrashtamamSequenceFromMoonSigns(
+      moonSignSeq,
+      (idx) => table.rashis[idx - 1] ?? "",
+      (idx) => VAKYA_PANCHANGAM_RASI_NAMES[idx] ?? "",
+      (idx) => taTable.rashis[idx - 1] ?? ""
+    );
+    const chandrashtamamTextIst = chandrashtamamResult.sequence.length > 0 ? formatSequenceText(
+      chandrashtamamResult.sequence.map((e) => ({
+        name: e.name_vakya_panchangam,
+        ends_at: e.ends_at
+      })),
+      jdToIso(nextSunriseJd, ephe)
+    ) : null;
+    const natchatramTextIst = nakSeqVp.length > 0 ? formatSequenceText(
+      nakSeqVp.map((n) => ({
+        name: n.name_vakya_panchangam ?? n.name,
+        ends_at: n.ends_at
+      })),
+      jdToIso(nextSunriseJd, ephe)
+    ) : null;
     const jupiterPos = ephe.calcUt(jdNoon, SE.JUPITER, flags);
     const venusPos = ephe.calcUt(jdNoon, SE.VENUS, flags);
     const tyajyam = computeTyajyam({
-      nakshatras: nakSeq,
+      nakshatras: nakSeqVp,
       tithis: tithiSeq,
       karanas: karanaSeq,
       sunriseIso: sunriseIso ?? jdToIso(sunriseJd, ephe),
@@ -7564,7 +7724,7 @@ async function computeDetailedPanchang(date, latitude, longitude, timezone = "UT
       eclipseWins: [],
       tamilMonthEn: tamilCal?.tamil_month.en ?? ""
     });
-    const gandaMula = detectGandaMula(nakSeq);
+    const gandaMula = detectGandaMula(nakSeqVp);
     const raviYoga = detectRaviYoga(
       sunNakIdx,
       weekday,
@@ -7595,7 +7755,8 @@ async function computeDetailedPanchang(date, latitude, longitude, timezone = "UT
         tithi: tithiNow,
         tithi_sequence: tithiSeq,
         nakshatra: nakNow,
-        nakshatra_sequence: nakSeq,
+        nakshatra_sequence: nakSeqVp,
+        natchatram_text_ist: natchatramTextIst,
         yoga: yogaNow,
         yoga_sequence: yogaSeq,
         karana: karanaNow,
@@ -7648,6 +7809,9 @@ async function computeDetailedPanchang(date, latitude, longitude, timezone = "UT
         varjyam: varjyamWins
       },
       udaya_lagna: udayaLagna,
+      chandrashtamam: chandrashtamamResult.current ?? null,
+      chandrashtamam_sequence: chandrashtamamResult.sequence,
+      chandrashtamam_text_ist: chandrashtamamTextIst,
       chandrabalam,
       tarabalam,
       shool_vasa: shoolVasa,
